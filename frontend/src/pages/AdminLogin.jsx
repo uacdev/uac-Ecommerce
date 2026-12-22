@@ -151,6 +151,7 @@ const AdminLogin = () => {
                                 <input
                                     required
                                     type="email"
+                                    autoComplete="username"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="Enter your email address"
@@ -167,6 +168,7 @@ const AdminLogin = () => {
                                     <input
                                         required
                                         type={showPassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="Enter your password"

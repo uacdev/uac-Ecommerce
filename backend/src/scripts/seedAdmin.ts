@@ -6,11 +6,15 @@ import { connectDb } from '../lib/db';
 import { Admin } from '../models/Admin';
 import { hashPassword } from '../lib/auth';
 
-const EMAIL = process.argv[2] || process.env.ADMIN_EMAIL || 'gonyeanwuna@uacfoodsng.com';
-const PASSWORD = process.argv[3] || process.env.SEED_ADMIN_PASSWORD || 'AdminPassword123!';
+const EMAIL = (process.argv[2] || process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const PASSWORD = process.argv[3] || process.env.SEED_ADMIN_PASSWORD || '';
 const FULL_NAME = process.argv[4] || 'G. Onyeanwuna';
 
 const run = async () => {
+    if (!EMAIL || !PASSWORD) {
+        throw new Error('Set ADMIN_EMAIL and SEED_ADMIN_PASSWORD before running the admin seed.');
+    }
+
     await connectDb();
 
     // Drop legacy adminprofiles collection from the pre-auth era, if it exists
@@ -26,7 +30,7 @@ const run = async () => {
 
     const passwordHash = await hashPassword(PASSWORD);
 
-    const existing = await Admin.findOne({ email: EMAIL.toLowerCase() });
+    const existing = await Admin.findOne({ email: EMAIL });
     if (existing) {
         existing.passwordHash = passwordHash;
         if (FULL_NAME) existing.fullName = FULL_NAME;
@@ -34,7 +38,7 @@ const run = async () => {
         console.log(`✅ Updated admin password for ${EMAIL}`);
     } else {
         await Admin.create({
-            email: EMAIL.toLowerCase(),
+            email: EMAIL,
             passwordHash,
             fullName: FULL_NAME,
             role: 'System admin'
@@ -43,7 +47,6 @@ const run = async () => {
     }
 
     console.log(`   Login with email: ${EMAIL}`);
-    console.log(`   Password: ${PASSWORD}`);
     await mongoose.disconnect();
     process.exit(0);
 };
