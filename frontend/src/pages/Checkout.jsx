@@ -15,18 +15,18 @@ const CheckoutPolicyNotice = ({ policy, orderWindow }) => {
     const fulfillmentOptions = [
         policy.selfPickupEnabled && {
             icon: PackageCheck,
-            title: 'Self pickup',
-            description: 'Collect at pickup point.'
+            title: 'Self pickup · Lagos only',
+            description: 'Collect at our pickup point in Lagos State.'
         },
         policy.dispatchEnabled && {
             icon: MapPin,
-            title: 'Dispatch rider',
-            description: 'Address and rider phone required.'
+            title: 'Dispatch rider · Lagos only',
+            description: 'Your rider collects the order from our Lagos pickup point.'
         },
         policy.platformDeliveryEnabled && {
             icon: Truck,
-            title: 'Platform delivery',
-            description: 'Available for orders containing SWAN products.'
+            title: 'Platform delivery · Lagos only',
+            description: 'Available for eligible orders containing SWAN products.'
         }
     ].filter(Boolean)
 
@@ -113,7 +113,6 @@ const Checkout = () => {
             phone: b.phone || customer.phone || '',
             address: b.address || customer.defaultAddress || ''
         }))
-        setStateName('Lagos')
     }, [customer])
 
     const [zones, setZones] = useState([])
@@ -129,8 +128,7 @@ const Checkout = () => {
     const [checkoutLocked, setCheckoutLocked] = useState(false)
     const [checkoutAvailabilityError, setCheckoutAvailabilityError] = useState(false)
 
-    const [states, setStates] = useState([])
-    const [stateName, setStateName] = useState('Lagos')
+    const [pickupLagosConfirmed, setPickupLagosConfirmed] = useState(false)
 
     const isSingleItem = !!id
     const singleProduct = isSingleItem ? products.find(p => p.id === id) : null
@@ -153,7 +151,6 @@ const Checkout = () => {
 
     const hasPickupOption = checkoutPolicy.selfPickupEnabled || checkoutPolicy.dispatchEnabled
     const hasAvailableFulfillment = hasPickupOption || allowsDelivery
-
     const activeFulfillmentType = allowsDelivery ? fulfillmentType : 'pickup'
 
     useEffect(() => {
@@ -204,37 +201,18 @@ const Checkout = () => {
     }, [hasPickupOption, allowsDelivery, fulfillmentType, pickupType, checkoutPolicy.selfPickupEnabled, checkoutPolicy.dispatchEnabled])
 
     useEffect(() => {
-        Promise.allSettled([deliveryApi.getZones(), deliveryApi.getStates()]).then(([zRes, sRes]) => {
+        Promise.allSettled([deliveryApi.getZones()]).then(([zRes]) => {
             if (zRes.status === 'fulfilled') setZones(zRes.value.data?.data || [])
-            if (sRes.status === 'fulfilled') {
-                const fetchedStates = sRes.value.data?.data || []
-                setStates(
-                    Array.isArray(fetchedStates)
-                        ? fetchedStates.filter(s => String(s).trim().toLowerCase() === 'lagos')
-                        : ['Lagos']
-                )
-            }
             setZonesLoading(false)
         })
     }, [])
 
     useEffect(() => {
-        if (!allowsDelivery) {
-            setFulfillmentType('pickup')
-            setStateName('')
+        if (activeFulfillmentType !== 'delivery') {
             setZoneName('')
             setBuyer(b => ({ ...b, address: '' }))
-            return
         }
-
-        if (fulfillmentType === 'pickup') {
-            setStateName('')
-            setZoneName('')
-            setBuyer(b => ({ ...b, address: '' }))
-        } else if (fulfillmentType === 'delivery') {
-            setStateName('Lagos')
-        }
-    }, [allowsDelivery, fulfillmentType])
+    }, [activeFulfillmentType])
 
     // Open a checkout session as soon as the buyer lands here. Reuse an existing
     // unconverted session id if present so a refresh doesn't inflate abandonment.
@@ -303,13 +281,13 @@ const Checkout = () => {
                 return
             }
         }
+        if (activeFulfillmentType === 'pickup' && !pickupLagosConfirmed) {
+            toast.error('CONFIRM THAT THE PICKUP LOCATION IS WITHIN LAGOS STATE')
+            return
+        }
         if (activeFulfillmentType === 'delivery') {
             if (!buyer.address?.trim()) {
                 toast.error('ENTER DELIVERY LOCATION')
-                return
-            }
-            if (!stateName) {
-                toast.error('PICK YOUR STATE')
                 return
             }
             if (!zoneName) {
@@ -331,11 +309,12 @@ const Checkout = () => {
             buyerPhone: customer.phone,
             buyerEmail: customer.email,
             buyerAddress: activeFulfillmentType === 'delivery' ? buyer.address : '',
-            buyerState: activeFulfillmentType === 'delivery' ? stateName : '',
+            buyerState: activeFulfillmentType === 'delivery' ? 'Lagos' : '',
             deliveryZone: activeFulfillmentType === 'delivery' ? zoneName : '',
             paymentMethod,
             fulfillmentType: activeFulfillmentType,
             pickupType,
+            pickupLagosConfirmed: activeFulfillmentType === 'pickup' && pickupLagosConfirmed,
             dispatchAddress: activeFulfillmentType === 'pickup' && pickupType === 'dispatch' ? dispatchAddress : '',
             dispatchPhone: activeFulfillmentType === 'pickup' && pickupType === 'dispatch' ? dispatchPhone : '',
             checkoutSessionId: getCheckoutSessionId() || undefined
@@ -462,11 +441,16 @@ const Checkout = () => {
                                 <h2 className="text-[10px] font-black uppercase tracking-[0.4em] text-[var(--brand-red)] mb-12 border-b border-[var(--divider)] pb-4 w-fit">01 Fulfillment Details</h2>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                     <div className="md:col-span-2">
+                                        {hasPickupOption && (
+                                            <div role="note" className="mb-5 rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-sm font-bold leading-relaxed text-amber-950">
+                                                Pickup is only available for orders collected within Lagos State. This includes orders collected by your dispatch rider.
+                                            </div>
+                                        )}
                                         <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-4">Fulfillment Type</label>
                                         <div className={`grid gap-4 ${allowsDelivery ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                                            {hasPickupOption && <button type="button" onClick={() => setFulfillmentType('pickup')} className={`py-4 px-6 rounded-[32px] border-2 ${activeFulfillmentType === 'pickup' ? 'border-[var(--brand-red)] bg-[var(--brand-red)]/10' : 'border-[var(--divider)] bg-transparent'} font-black uppercase tracking-[0.15em] text-sm transition-all`}>Pickup</button>}
+                                            {hasPickupOption && <button type="button" onClick={() => { setFulfillmentType('pickup'); setPickupLagosConfirmed(false) }} className={`py-4 px-6 rounded-[32px] border-2 ${activeFulfillmentType === 'pickup' ? 'border-[var(--brand-red)] bg-[var(--brand-red)]/10' : 'border-[var(--divider)] bg-transparent'} font-black uppercase tracking-[0.15em] text-sm transition-all`}>Pickup · Lagos only</button>}
                                             {allowsDelivery && (
-                                                <button type="button" onClick={() => setFulfillmentType('delivery')} className={`py-4 px-6 rounded-[32px] border-2 ${activeFulfillmentType === 'delivery' ? 'border-[var(--brand-red)] bg-[var(--brand-red)]/10' : 'border-[var(--divider)] bg-transparent'} font-black uppercase tracking-[0.15em] text-sm transition-all`}>Delivery</button>
+                                                <button type="button" onClick={() => { setFulfillmentType('delivery'); setPickupLagosConfirmed(false) }} className={`py-4 px-6 rounded-[32px] border-2 ${activeFulfillmentType === 'delivery' ? 'border-[var(--brand-red)] bg-[var(--brand-red)]/10' : 'border-[var(--divider)] bg-transparent'} font-black uppercase tracking-[0.15em] text-sm transition-all`}>Delivery · Lagos only</button>
                                             )}
                                         </div>
                                         {!allowsDelivery && !hasPickupOption && (
@@ -485,8 +469,19 @@ const Checkout = () => {
                                                         I will send a dispatch rider
                                                     </button>}
                                                 </div>
+                                                <label className="flex items-start gap-3 rounded-xl border-2 border-[var(--brand-red)] bg-[var(--brand-red)]/5 p-4 text-sm font-bold leading-relaxed text-[var(--text-primary)]">
+                                                    <input
+                                                        type="checkbox"
+                                                        required
+                                                        checked={pickupLagosConfirmed}
+                                                        onChange={e => setPickupLagosConfirmed(e.target.checked)}
+                                                        className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand-red)]"
+                                                    />
+                                                    <span>I confirm this order will be collected from a pickup point within Lagos State.</span>
+                                                </label>
                                                 {pickupType === 'dispatch' && (
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                                                        <p className="md:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">Your dispatch rider will collect the order from our pickup point in Lagos State.</p>
                                                         <div>
                                                             <label htmlFor="dispatch-address" className="block text-[10px] font-black text-[var(--text-muted)] mb-3">Where should the rider deliver? <span aria-hidden="true" className="text-[var(--brand-red)]">*</span></label>
                                                             <input id="dispatch-address" required value={dispatchAddress} onChange={e => setDispatchAddress(e.target.value)} autoComplete="street-address" className="w-full bg-transparent border-b-2 border-[var(--divider)] py-3 text-base font-bold transition-all focus:border-[var(--brand-red)] text-[var(--text-primary)] outline-none" placeholder="Buyer's delivery address" />

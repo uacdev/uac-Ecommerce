@@ -212,7 +212,7 @@ export const createOrder = async (req: Request, res: Response) => {
         const {
             items, buyerName, buyerEmail, buyerPhone, buyerAddress, buyerState,
             deliveryZone, paymentMethod, fulfillmentType, pickupType, pickupWindowAccepted,
-            dispatchAddress, dispatchPhone, checkoutSessionId
+            dispatchAddress, dispatchPhone, pickupLagosConfirmed, checkoutSessionId
         } = req.body;
 
         if (await loadCheckoutLocked()) {
@@ -275,6 +275,10 @@ export const createOrder = async (req: Request, res: Response) => {
             }
             if (normalizedState.toLowerCase() !== 'lagos') {
                 return res.status(400).json({ success: false, message: 'Delivery is only available within Lagos State' });
+            }
+        } else {
+            if (pickupLagosConfirmed !== true) {
+                return res.status(400).json({ success: false, message: 'Confirm that the pickup location is within Lagos State' });
             }
         }
         if (isDelivery && !deliveryZone) {
@@ -376,6 +380,7 @@ export const createOrder = async (req: Request, res: Response) => {
             deliveryZone: isDelivery ? zone?.name || '' : '',
             fulfillmentType: fulfillment || 'delivery',
             pickupType: fulfillment === 'pickup' ? pickupArrangement : 'self',
+            pickupLagosConfirmed: fulfillment === 'pickup' && pickupLagosConfirmed === true,
             pickupWindowAccepted: fulfillment === 'pickup' && pickupWindowAccepted === true,
             pickupWindowMinutes: fulfillment === 'pickup' ? checkoutPolicy.pickupWindowMinutes : 60,
             dispatchAddress: fulfillment === 'pickup' && pickupArrangement === 'dispatch' ? String(dispatchAddress).trim() : '',

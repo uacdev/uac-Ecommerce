@@ -305,6 +305,7 @@ export const StoreProvider = ({ children }) => {
                 paymentMethod: orderData.paymentMethod || '',
                 fulfillmentType: orderData.fulfillmentType || 'delivery',
                 pickupType: orderData.pickupType || 'self',
+                pickupLagosConfirmed: orderData.pickupLagosConfirmed === true,
                 pickupWindowAccepted: orderData.pickupWindowAccepted || false,
                 dispatchAddress: orderData.dispatchAddress || '',
                 dispatchPhone: orderData.dispatchPhone || '',
