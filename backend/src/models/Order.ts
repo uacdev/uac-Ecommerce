@@ -40,6 +40,7 @@ const orderSchema = new Schema(
         deliveryMethod: { type: String, enum: DELIVERY_METHODS, default: 'pending' },
         fulfillmentType: { type: String, enum: FULFILLMENT_TYPES, default: 'delivery' },
         pickupType: { type: String, enum: ['self', 'dispatch'], default: 'self' },
+        pickupLagosConfirmed: { type: Boolean, default: false },
         pickupWindowAccepted: { type: Boolean, default: false },
         pickupWindowMinutes: { type: Number, default: 60 },
         dispatchAddress: { type: String, default: '' },
