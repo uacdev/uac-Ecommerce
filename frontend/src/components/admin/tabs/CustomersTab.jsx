@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Download, Search, Phone, Mail, Eye } from 'lucide-react'
+import { Download, Search, Phone, Mail, Eye, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { CustomDatePicker } from '../ui/shared_ui'
 import { statsApi } from '../../../api/client'
@@ -12,6 +12,9 @@ const CustomersTab = ({ searchTerm, dateRange, setDateRange, onExport }) => {
     const [loading, setLoading] = useState(true)
     const [localSearch, setLocalSearch] = useState('')
     const [selectedProfile, setSelectedProfile] = useState(null)
+    const [deletingCustomerId, setDeletingCustomerId] = useState('')
+    const [actionError, setActionError] = useState('')
+    const [actionMessage, setActionMessage] = useState('')
 
     useEffect(() => {
         let cancelled = false
@@ -46,6 +49,29 @@ const CustomersTab = ({ searchTerm, dateRange, setDateRange, onExport }) => {
         if (onExport) onExport(rows, 'customers_export')
     }
 
+    const handleDelete = async (customer) => {
+        if (!customer.isRegistered || !customer.id) return
+        const confirmed = window.confirm(
+            `Delete the account for ${customer.name || customer.email}? Their order history will be retained.`
+        )
+        if (!confirmed) return
+
+        setDeletingCustomerId(customer.id)
+        setActionError('')
+        setActionMessage('')
+        try {
+            await statsApi.deleteCustomer(customer.id)
+            setCustomers(current => current.map(item => item.id === customer.id
+                ? { ...item, isRegistered: false }
+                : item))
+            setActionMessage('Customer account deleted. Order history has been retained.')
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to delete customer account.')
+        } finally {
+            setDeletingCustomerId('')
+        }
+    }
+
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -69,6 +95,9 @@ const CustomersTab = ({ searchTerm, dateRange, setDateRange, onExport }) => {
                     <CustomDatePicker dateRange={dateRange} setDateRange={setDateRange} />
                 </div>
             </div>
+
+            {actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{actionError}</p>}
+            {actionMessage && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">{actionMessage}</p>}
 
             {/* Local search + summary cards */}
             <div className="flex flex-col md:flex-row gap-4">
@@ -113,7 +142,7 @@ const CustomersTab = ({ searchTerm, dateRange, setDateRange, onExport }) => {
                             <th className="px-6 py-5 text-[11px] font-bold text-[var(--text-muted)]">Last order</th>
                             <th className="px-6 py-5 text-[11px] font-bold text-[var(--text-muted)] text-right">Orders</th>
                             <th className="px-6 py-5 text-[11px] font-bold text-[var(--text-muted)] text-right">Total spend</th>
-                            <th className="px-6 py-5 text-[11px] font-bold text-[var(--text-muted)] text-right">Details</th>
+                            <th className="px-6 py-5 text-[11px] font-bold text-[var(--text-muted)] text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--divider)]">
@@ -165,9 +194,22 @@ const CustomersTab = ({ searchTerm, dateRange, setDateRange, onExport }) => {
                                     <td className="px-6 py-5 text-right text-[13px] font-bold text-[var(--text-primary)]">{c.orders || 0}</td>
                                     <td className="px-6 py-5 text-right text-[13px] font-bold text-[#ed0000]">{fmtNgn(c.totalSpend)}</td>
                                     <td className="px-6 py-5 text-right">
-                                        <button type="button" onClick={() => setSelectedProfile(c)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--divider)] px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:border-[#ed0000] hover:text-[#ed0000] transition-colors" aria-label={`View ${c.name || c.email} profile`}>
-                                            <Eye size={13} /> View profile
-                                        </button>
+                                        <div className="inline-flex items-center gap-2">
+                                            <button type="button" onClick={() => setSelectedProfile(c)} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--divider)] px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] hover:border-[#ed0000] hover:text-[#ed0000] transition-colors" aria-label={`View ${c.name || c.email} profile`}>
+                                                <Eye size={13} /> View
+                                            </button>
+                                            {c.isRegistered && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(c)}
+                                                    disabled={deletingCustomerId === c.id}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-[11px] font-bold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-wait disabled:opacity-50"
+                                                    aria-label={`Delete ${c.name || c.email} account`}
+                                                >
+                                                    <Trash2 size={13} /> {deletingCustomerId === c.id ? 'Deleting…' : 'Delete'}
+                                                </button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))

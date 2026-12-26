@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
     LayoutDashboard, ShoppingCart, Package, Users, BarChart3,
     Settings, LogOut, Sun, Moon, Star, Layers, Globe2,
-    ChevronLeft, ChevronRight, AlertCircle, Sparkles, X
+    ChevronLeft, ChevronRight, AlertCircle, Sparkles, X, ShieldAlert
 } from 'lucide-react'
 
 const AdminSidebar = ({
@@ -33,6 +33,7 @@ const AdminSidebar = ({
         { id: 'reviews', label: 'Reviews', icon: <Star size={20} />, count: counts.reviews },
         { id: 'stats', label: 'Activity stats', icon: <BarChart3 size={20} /> },
         { id: 'web-analytics', label: 'Web analytics', icon: <Globe2 size={20} /> },
+        { id: 'rate-limit-audit', label: 'Rate limit log', icon: <ShieldAlert size={20} /> },
         { id: 'settings', label: 'Settings', icon: <Settings size={20} /> },
     ]
 

@@ -134,6 +134,7 @@ export const statsApi = {
     getBestSellers: () => api.get('/stats/best-sellers'),
     getCustomers: () => api.get('/stats/customers'),
     getCustomerOrders: (email) => api.get(`/stats/customers/${encodeURIComponent(email)}/orders`),
+    deleteCustomer: (id) => api.delete(`/stats/customers/${encodeURIComponent(id)}`),
     getGeography: () => api.get('/stats/geography'),
     getRevenueByCategory: () => api.get('/stats/revenue-by-category'),
     getOrdersByHour: () => api.get('/stats/orders-by-hour'),
@@ -179,7 +180,8 @@ export const notificationApi = {
 
 export const adminApi = {
     getProfile: () => api.get('/admin/profile'),
-    upsertProfile: (data) => api.put('/admin/profile', data)
+    upsertProfile: (data) => api.put('/admin/profile', data),
+    getRateLimitAudit: () => api.get('/admin/rate-limit-audit')
 };
 
 export const searchApi = {

@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { RateLimitAudit } from '../models/RateLimitAudit';
 
 const readPositiveInteger = (name: string, defaultValue: number): number => {
     const value = process.env[name];
@@ -17,5 +18,20 @@ export const createApiRateLimiter = () => rateLimit({
     limit: readPositiveInteger('API_RATE_LIMIT_MAX_REQUESTS', 2),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    message: { success: false, message: 'Too many API requests. Try again later.' }
+    message: { success: false, message: 'Too many sign-in attempts. Try again later.' },
+    handler: async (req, res, next, options) => {
+        try {
+            await RateLimitAudit.create({
+                ip: req.ip || 'unknown',
+                method: req.method,
+                path: req.path,
+                limit: options.limit,
+                windowMs: options.windowMs
+            });
+            res.status(options.statusCode).send(options.message);
+        } catch (error) {
+            console.error('Failed to write rate-limit audit event:', error);
+            next(error);
+        }
+    }
 });

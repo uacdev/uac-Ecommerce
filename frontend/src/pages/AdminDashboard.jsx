@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { notificationApi, searchApi, reviewApi, orderApi } from '../api/client'
 import { formatDistanceToNow } from 'date-fns'
 
-const VALID_TABS = ['overview', 'orders', 'products', 'categories', 'customers', 'reviews', 'stats', 'web-analytics', 'settings']
+const VALID_TABS = ['overview', 'orders', 'products', 'categories', 'customers', 'reviews', 'stats', 'web-analytics', 'rate-limit-audit', 'settings']
 
 // UI Components
 import Preloader from '../components/Preloader'
@@ -26,6 +26,7 @@ import CustomersTab from '../components/admin/tabs/CustomersTab'
 import ReviewsTab from '../components/admin/tabs/ReviewsTab'
 import ActivityStatsTab from '../components/admin/tabs/ActivityStatsTab'
 import WebAnalyticsTab from '../components/admin/tabs/WebAnalyticsTab'
+import RateLimitAuditTab from '../components/admin/tabs/RateLimitAuditTab'
 import SettingsTab from '../components/admin/tabs/SettingsTab'
 import CustomerStatsPage from '../components/admin/tabs/CustomerStatsPage'
 import ProductDetailPage from '../components/admin/tabs/ProductDetailPage'
@@ -430,6 +431,7 @@ const AdminDashboard = () => {
                                 {viewCustomerStats && <CustomerStatsPage customer={viewCustomerStats} onBack={() => setViewCustomerStats(null)} />}
                                 {activeTab === 'stats' && <ActivityStatsTab orders={orders} products={adminProducts} onExport={(rows, filename) => exportToCSV(rows, filename)} />}
                                 {activeTab === 'web-analytics' && <WebAnalyticsTab onExport={(rows, filename) => exportToCSV(rows, filename)} />}
+                                {activeTab === 'rate-limit-audit' && <RateLimitAuditTab />}
                                 {activeTab === 'settings' && <SettingsTab />}
                             </>
                         )}

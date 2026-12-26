@@ -21,6 +21,8 @@ The latest database schema is located at `SUPABASE_SCHEMA.sql`.
 - `API_RATE_LIMIT_MAX_REQUESTS` (default `2`)
 - `API_RATE_LIMIT_WINDOW_MINUTES` (default `120`)
 
+Sign-in requests exceeding these limits are recorded in MongoDB and visible to admins under **Rate limit log**. Customer account deletion removes the registered account while preserving associated order history.
+
 ## Payment and email configuration
 
 Set these variables in the backend environment for Opay payments and admin notifications:

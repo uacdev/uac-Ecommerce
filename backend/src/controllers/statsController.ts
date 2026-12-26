@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Order } from '../models/Order';
 import { Customer } from '../models/Customer';
+import { isValidObjectId } from 'mongoose';
 import { Product } from '../models/Product';
 import { Visit } from '../models/Visit';
 import { CheckoutSession } from '../models/CheckoutSession';
@@ -633,6 +634,7 @@ export const getCustomers = async (_req: Request, res: Response) => {
             if (!email) return;
             customersByEmail.set(email, {
                 id: Buffer.from(email).toString('base64').slice(0, 12),
+                isRegistered: false,
                 name: r.name || 'Unknown',
                 email,
                 phone: r.phone || '',
@@ -653,6 +655,7 @@ export const getCustomers = async (_req: Request, res: Response) => {
             const existing = customersByEmail.get(email);
             customersByEmail.set(email, {
                 id: customer._id.toString(),
+                isRegistered: true,
                 name: customer.fullName || existing?.name || 'Unknown',
                 email,
                 phone: customer.phone || existing?.phone || '',
@@ -687,5 +690,24 @@ export const getCustomers = async (_req: Request, res: Response) => {
     } catch (err: any) {
         console.error('Error in getCustomers:', err);
         res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+export const deleteCustomer = async (req: Request, res: Response) => {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+        return res.status(400).json({ success: false, message: 'Invalid customer ID' });
+    }
+
+    try {
+        const customer = await Customer.findByIdAndDelete(id);
+        if (!customer) {
+            return res.status(404).json({ success: false, message: 'Customer not found' });
+        }
+
+        res.json({ success: true, message: 'Customer account deleted' });
+    } catch (error: any) {
+        console.error('Error deleting customer:', error);
+        res.status(500).json({ success: false, message: error.message || 'Failed to delete customer' });
     }
 };
