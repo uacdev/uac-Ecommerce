@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { RefreshCw, ShieldAlert } from 'lucide-react'
 import { adminApi } from '../../../api/client'
@@ -8,7 +8,22 @@ const RateLimitAuditTab = () => {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
-    const loadEvents = useCallback(async () => {
+    useEffect(() => {
+        let cancelled = false
+        adminApi.getRateLimitAudit()
+            .then(response => {
+                if (!cancelled) setEvents(response.data?.data || [])
+            })
+            .catch(err => {
+                if (!cancelled) setError(err.response?.data?.message || 'Failed to load rate-limit events.')
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false)
+            })
+        return () => { cancelled = true }
+    }, [])
+
+    const loadEvents = async () => {
         setLoading(true)
         setError('')
         try {
@@ -19,11 +34,7 @@ const RateLimitAuditTab = () => {
         } finally {
             setLoading(false)
         }
-    }, [])
-
-    useEffect(() => {
-        loadEvents()
-    }, [loadEvents])
+    }
 
     return (
         <section className="space-y-6 text-[var(--text-primary)]">
