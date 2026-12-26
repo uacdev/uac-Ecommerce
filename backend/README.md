@@ -18,6 +18,8 @@ The latest database schema is located at `SUPABASE_SCHEMA.sql`.
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `PORT` (default 5000)
+- `API_RATE_LIMIT_MAX_REQUESTS` (default `2`)
+- `API_RATE_LIMIT_WINDOW_MINUTES` (default `120`)
 
 ## Payment and email configuration
 

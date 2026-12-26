@@ -19,6 +19,7 @@ import customerRouter from './routes/customerRouter';
 import trackingRouter from './routes/trackingRouter';
 import paymentRouter from './routes/paymentRouter';
 import sapRouter from './routes/sapRouter';
+import { createApiRateLimiter } from './middlewares/apiRateLimiter';
 import { UPLOAD_DIR } from './lib/storage';
 
 dotenv.config();
@@ -46,6 +47,8 @@ app.get('/health', (_req, res) => {
         timestamp: new Date().toISOString()
     });
 });
+
+app.use('/api', createApiRateLimiter());
 
 app.use('/api/products', productRouter);
 app.use('/api/orders', orderRouter);
