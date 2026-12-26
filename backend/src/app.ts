@@ -48,7 +48,8 @@ app.get('/health', (_req, res) => {
     });
 });
 
-app.use('/api', createApiRateLimiter());
+app.post('/api/auth/login', createApiRateLimiter());
+app.post('/api/customer/auth/login', createApiRateLimiter());
 
 app.use('/api/products', productRouter);
 app.use('/api/orders', orderRouter);
